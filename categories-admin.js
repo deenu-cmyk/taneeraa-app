@@ -1,11 +1,19 @@
-// categories-admin.js
+// categories-admin.js  (FIXED VERSION - replace your old file with this one)
 // Lets the admin add, rename, re-order, change the picture of, and delete product
-// categories. Categories are stored in the Firestore "categories" collection and are
-// used by BOTH the Add/Edit Product dropdown and the storefront "Shop by Category" cards.
+// categories. Categories live in the Firestore "categories" collection and are used by
+// BOTH the Add/Edit Product dropdown and the storefront "Shop by Category" cards.
+//
+// NEW in this version:
+//  - Product counts ignore small differences (Earring/Earrings, & / and, spaces, capitals)
+//  - Orange rows show products whose category name matches NO category
+//  - "Auto-fix names" button rewrites those products to the exact category name,
+//    so the storefront category filter works again (no change to index.html needed)
+//  - Each orange row can also: create the missing category, or move its products
+//    into any existing category
+//  - Orders are re-numbered 1,2,3... automatically after every save/delete
 //
 // Used by admin.js:
 //   initCategoryAdmin({ getProducts: () => PRODUCTS, onChange: populateCategoryDropdown, toast: showToast });
-// No changes are needed in admin.html (the sidebar link and page are added from here).
 
 import { db } from "./firebase-config.js";
 import {
@@ -13,11 +21,9 @@ import {
   serverTimestamp, writeBatch
 } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
 
-// Same Cloudinary account that admin.js uses for product photos
 const CLOUDINARY_UPLOAD_URL = "https://api.cloudinary.com/v1_1/ib6ntpub/image/upload";
 const CLOUDINARY_UPLOAD_PRESET = "taneera_products";
 
-// Your original six categories. They are copied into Firestore the first time the admin opens this page.
 const DEFAULTS = [
   { name: "Handmade Earring",               tag: "Bestseller",   imageUrl: "https://images.unsplash.com/photo-1620656798579-1984d9e87df7?w=700&q=80" },
   { name: "Handmade Necklace",              tag: "Handcrafted",  imageUrl: "https://images.unsplash.com/photo-1599643477877-530eb83abc8e?w=700&q=80" },
@@ -36,12 +42,16 @@ let imageFile = null;
 let imagePreview = "";
 let seeded = false;
 let loadError = "";
+let renumbering = false;
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const slug = (s) => String(s).toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || ("cat-" + Date.now());
 const $ = (id) => document.getElementById(id);
 
-// Names used by the product form dropdown
+// Forgiving comparison: "Handmade Earrings" == "handmade  earring" == "Anti Tarnish and Diamond Replica"
+const norm = (s) => String(s || "").toLowerCase().replace(/&/g, "and")
+  .replace(/[^a-z0-9]+/g, " ").trim().split(" ").map((w) => w.replace(/s$/, "")).join(" ");
+
 export function getCategoryNames() {
   return (CATS.length ? CATS : DEFAULTS).map((c) => c.name);
 }
@@ -50,10 +60,10 @@ export function initCategoryAdmin(opts = {}) {
   if (typeof opts.getProducts === "function") getProducts = opts.getProducts;
   if (typeof opts.onChange === "function") onChange = opts.onChange;
   if (typeof opts.toast === "function") toast = opts.toast;
-  if ($("section-categories")) return; // already set up
+  if ($("section-categories")) return;
   injectUi();
   listen();
-  window.refreshCategoryTable = render; // admin.js calls this when products change
+  window.refreshCategoryTable = render;
 }
 
 /* ---------- UI ---------- */
@@ -63,7 +73,6 @@ function goToCategories() {
 }
 
 function injectUi() {
-  // Sidebar link (must exist before admin.js runs initNav())
   const link = document.createElement("a");
   link.className = "nav-link";
   link.setAttribute("data-section", "categories");
@@ -79,7 +88,10 @@ function injectUi() {
   section.innerHTML = `
     <div class="toolbar">
       <div><h2>Categories</h2><p>Add, rename or remove categories. Changes appear in the product form and on the storefront straight away.</p></div>
-      <button class="btn btn-primary" id="catAddBtn">+ Add Category</button>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <button class="btn btn-outline" id="catFixBtn" type="button">🔧 Auto-fix names</button>
+        <button class="btn btn-primary" id="catAddBtn" type="button">+ Add Category</button>
+      </div>
     </div>
 
     <form class="form-card" id="catForm" style="display:none;margin-bottom:24px">
@@ -111,6 +123,7 @@ function injectUi() {
   document.querySelector("main.main").appendChild(section);
 
   $("catAddBtn").addEventListener("click", () => openForm());
+  $("catFixBtn").addEventListener("click", autoFix);
   $("catCancelBtn").addEventListener("click", closeForm);
   $("catForm").addEventListener("submit", save);
   $("catImage").addEventListener("change", onImagePicked);
@@ -118,10 +131,18 @@ function injectUi() {
     const edit = e.target.closest("[data-cat-edit]");
     if (edit) { openForm(edit.getAttribute("data-cat-edit")); return; }
     const del = e.target.closest("[data-cat-del]");
-    if (del) remove(del.getAttribute("data-cat-del"));
+    if (del) { remove(del.getAttribute("data-cat-del")); return; }
+    const create = e.target.closest("[data-cat-create]");
+    if (create) { createFromStray(create.getAttribute("data-cat-create")); return; }
+    const move = e.target.closest("[data-cat-move]");
+    if (move) {
+      const from = move.getAttribute("data-cat-move");
+      const sel = move.parentElement.querySelector("select");
+      if (!sel || !sel.value) { toast("Choose a category to move these products into."); return; }
+      moveStray(from, sel.value);
+    }
   });
 
-  // Shortcut next to the Category dropdown on the Add Product page
   const select = $("pCategory");
   if (select) {
     const a = document.createElement("a");
@@ -142,6 +163,7 @@ function listen() {
     if (snap.empty && !seeded) seed();
     render();
     onChange();
+    fixDuplicateOrders();
   }, (err) => {
     console.error("Categories listener error:", err);
     loadError = "Could not load categories. Publish the updated Firestore rules (categories) and check you are signed in as admin.";
@@ -150,7 +172,6 @@ function listen() {
   });
 }
 
-// First time only: copy your original six categories into Firestore
 async function seed() {
   seeded = true;
   try {
@@ -162,8 +183,57 @@ async function seed() {
   }
 }
 
+// Makes the Order column 1,2,3,... with no duplicates (only writes when something is wrong)
+async function fixDuplicateOrders() {
+  if (renumbering || !CATS.length) return;
+  const needs = CATS.some((c, i) => Number(c.order) !== i + 1);
+  if (!needs) return;
+  renumbering = true;
+  try {
+    const batch = writeBatch(db);
+    CATS.forEach((c, i) => { if (Number(c.order) !== i + 1) batch.update(doc(db, "categories", c.id), { order: i + 1 }); });
+    await batch.commit();
+  } catch (err) {
+    console.error("Could not re-number categories:", err);
+  } finally {
+    renumbering = false;
+  }
+}
+
 function productCount(name) {
-  return getProducts().filter((p) => (p.category || "") === name).length;
+  const n = norm(name);
+  return getProducts().filter((p) => norm(p.category) === n).length;
+}
+
+// Products whose category matches no category in the list, grouped by the text they use
+function strayGroups() {
+  const known = new Set(CATS.map((c) => norm(c.name)));
+  const groups = {};
+  getProducts().forEach((p) => {
+    if (!known.has(norm(p.category))) {
+      const k = p.category || "";
+      (groups[k] = groups[k] || []).push(p.id);
+    }
+  });
+  return groups;
+}
+
+// Products that DO match a category but with a different spelling than the exact name
+function misspelledProducts() {
+  const out = [];
+  getProducts().forEach((p) => {
+    const hit = CATS.find((c) => norm(c.name) === norm(p.category));
+    if (hit && hit.name !== p.category) out.push({ id: p.id, to: hit.name });
+  });
+  return out;
+}
+
+async function updateProducts(updates) {
+  for (let i = 0; i < updates.length; i += 400) {
+    const batch = writeBatch(db);
+    updates.slice(i, i + 400).forEach((u) => batch.update(doc(db, "products", u.id), { category: u.to }));
+    await batch.commit();
+  }
 }
 
 /* ---------- render ---------- */
@@ -172,7 +242,8 @@ function render() {
   if (!body) return;
   if (loadError) { body.innerHTML = `<tr class="empty-row"><td colspan="6">${esc(loadError)}</td></tr>`; return; }
   if (!CATS.length) { body.innerHTML = `<tr class="empty-row"><td colspan="6">Loading categories…</td></tr>`; return; }
-  body.innerHTML = CATS.map((c) => `
+
+  const rows = CATS.map((c) => `
     <tr>
       <td>${c.imageUrl ? `<img class="row-thumb" src="${esc(c.imageUrl)}" alt="" onerror="this.style.display='none'">` : `<span style="color:var(--text-2)">—</span>`}</td>
       <td><div class="row-name">${esc(c.name)}</div></td>
@@ -186,6 +257,69 @@ function render() {
         </div>
       </td>
     </tr>`).join("");
+
+  const options = CATS.map((c) => `<option value="${esc(c.name)}">${esc(c.name)}</option>`).join("");
+  const stray = Object.entries(strayGroups()).map(([name, ids]) => `
+    <tr style="background:#FFF7ED">
+      <td>⚠️</td>
+      <td><div class="row-name">${esc(name || "(no category)")}</div>
+          <small style="color:var(--text-2)">Products use this name but no category matches it</small></td>
+      <td>—</td>
+      <td>${ids.length}</td>
+      <td>—</td>
+      <td>
+        <div class="row-actions" style="flex-wrap:wrap">
+          <button class="btn btn-primary btn-sm" data-cat-create="${esc(name)}">Create category</button>
+          <span style="display:inline-flex;gap:6px">
+            <select style="padding:6px;border:1px solid var(--border);border-radius:6px;font-size:12.5px"><option value="">Move to…</option>${options}</select>
+            <button class="btn btn-outline btn-sm" data-cat-move="${esc(name)}">Move</button>
+          </span>
+        </div>
+      </td>
+    </tr>`).join("");
+
+  body.innerHTML = rows + stray;
+}
+
+/* ---------- repair actions ---------- */
+async function autoFix() {
+  const fixes = misspelledProducts();
+  if (!fixes.length) {
+    const n = Object.keys(strayGroups()).length;
+    toast(n ? "Names are fine. Use the orange rows to create or move the remaining products." : "Everything already matches.");
+    return;
+  }
+  try {
+    await updateProducts(fixes);
+    toast(`Fixed the category name on ${fixes.length} product(s)`);
+  } catch (err) {
+    console.error(err);
+    toast("Could not update products — check the Firestore rules.");
+  }
+}
+
+async function createFromStray(name) {
+  if (!name) { toast("These products have no category. Use Move to… instead."); return; }
+  try {
+    await setDoc(doc(db, "categories", uniqueId(name)), { name, tag: "", imageUrl: "", order: CATS.length + 1, createdAt: serverTimestamp() });
+    toast(`Category "${name}" created — add a picture with Edit`);
+  } catch (err) {
+    console.error(err);
+    toast("Could not create the category.");
+  }
+}
+
+async function moveStray(fromName, toName) {
+  const ids = strayGroups()[fromName] || [];
+  if (!ids.length) { toast("Nothing to move."); return; }
+  if (!confirm(`Move ${ids.length} product(s) from "${fromName || "(no category)"}" to "${toName}"?`)) return;
+  try {
+    await updateProducts(ids.map((id) => ({ id, to: toName })));
+    toast(`Moved ${ids.length} product(s) to "${toName}"`);
+  } catch (err) {
+    console.error(err);
+    toast("Could not move the products.");
+  }
 }
 
 /* ---------- form ---------- */
@@ -258,15 +392,12 @@ function uniqueId(name) {
   return id;
 }
 
-// Moves every product from the old category name to the new one
+// Moves every product from the old category name to the new one (spelling-tolerant)
 async function renameInProducts(oldName, newName) {
-  const ids = getProducts().filter((p) => (p.category || "") === oldName).map((p) => p.id);
-  for (let i = 0; i < ids.length; i += 400) {
-    const batch = writeBatch(db);
-    ids.slice(i, i + 400).forEach((id) => batch.update(doc(db, "products", id), { category: newName }));
-    await batch.commit();
-  }
-  return ids.length;
+  const o = norm(oldName);
+  const ups = getProducts().filter((p) => norm(p.category) === o).map((p) => ({ id: p.id, to: newName }));
+  await updateProducts(ups);
+  return ups.length;
 }
 
 async function save(e) {
@@ -275,7 +406,7 @@ async function save(e) {
   const tag = $("catTag").value.trim();
   const order = Math.max(1, parseInt($("catOrder").value, 10) || 1);
   if (!name) { toast("Please enter a category name."); return; }
-  if (CATS.some((c) => c.id !== editingId && c.name.toLowerCase() === name.toLowerCase())) {
+  if (CATS.some((c) => c.id !== editingId && norm(c.name) === norm(name))) {
     toast(`"${name}" already exists.`);
     return;
   }
@@ -290,15 +421,16 @@ async function save(e) {
 
     if (editingId) {
       const old = CATS.find((c) => c.id === editingId);
-      await updateDoc(doc(db, "categories", editingId), { name, tag, imageUrl, order, updatedAt: serverTimestamp() });
+      await updateDoc(doc(db, "categories", editingId), { name, tag, imageUrl, order: order - 0.5, updatedAt: serverTimestamp() });
       let moved = 0;
       if (old && old.name !== name) moved = await renameInProducts(old.name, name);
       toast(moved ? `Category renamed — ${moved} product(s) updated` : "Category updated");
     } else {
-      await setDoc(doc(db, "categories", uniqueId(name)), { name, tag, imageUrl, order, createdAt: serverTimestamp() });
+      await setDoc(doc(db, "categories", uniqueId(name)), { name, tag, imageUrl, order: order - 0.5, createdAt: serverTimestamp() });
       toast(`Category "${name}" added`);
     }
     closeForm();
+    // order - 0.5 places it just before the item that had that number; the listener then re-numbers 1,2,3...
   } catch (err) {
     console.error(err);
     toast(err.message || "Could not save the category — check the Firestore rules.");
