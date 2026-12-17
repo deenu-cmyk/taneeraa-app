@@ -1,0 +1,68 @@
+<!-- ======================================================================
+     TANEERAA CHRISTMAS SALE — paste these 5 pieces into index.html
+     ====================================================================== -->
+
+<!-- 1) In <head>, AFTER your last </style>  -->
+<link rel="stylesheet" href="christmas.css">
+
+
+<!-- 2) ANNOUNCEMENT BAR — replace your existing <div class="announce"> line with this -->
+<div class="announce xmas">🎄 <b>Christmas Sale is LIVE</b> &nbsp;·&nbsp; Flat 20% off with code <span class="code">XMAS</span> &nbsp;·&nbsp; Free shipping above <b>₹999</b> 🎁</div>
+
+
+<!-- 3) HERO SLIDER — add this <article> as the FIRST slide (right after the
+        <div class="slider" ...> line), and REMOVE the word "active" and set
+        aria-hidden="true" on your old first slide: <article class="slide slide-1" aria-hidden="true"> -->
+<article class="slide slide-xmas active" aria-hidden="false">
+  <div class="sl-text">
+    <span class="sl-eyebrow">🎄 Christmas Sale · Limited Time</span>
+    <h2 class="sl-title">Gift sparkle<br>this <em>Christmas</em></h2>
+    <p class="sl-desc">Handmade earrings, necklaces and jewellery jars — beautifully packed and ready to put under the tree.</p>
+    <div class="sl-row">
+      <div class="sl-badge xmas-badge"><small>Flat</small><b>20<sup>%</sup></b><em>Off</em><span>Use code XMAS</span></div>
+      <a href="#products" class="btn btn-primary sl-btn">Shop the Sale</a>
+    </div>
+  </div>
+  <div class="sl-img xmas-art" aria-hidden="true">
+    <span class="bauble b1"></span><span class="bauble b2"></span><span class="bauble b3"></span>
+    <div class="wreath">
+      <div class="ring"></div>
+      <div class="msg"><div>Merry<br>Christmas<small>Taneeraa</small></div></div>
+      <div class="bow"><i></i></div>
+    </div>
+  </div>
+</article>
+
+<!--     …and in <div class="sl-dots"> add ONE new first dot, and un-"active" the old first dot: -->
+<div class="sl-dots" role="tablist" aria-label="Choose slide">
+  <button type="button" class="active" role="tab" aria-label="Christmas sale"></button>
+  <button type="button" role="tab" aria-label="Slide 2"></button>
+  <button type="button" role="tab" aria-label="Slide 3"></button>
+</div>
+
+
+<!-- 4) COUNTDOWN BANNER — paste right AFTER the closing </section> of the hero slider
+        (just before the CATEGORIES section) -->
+<section class="xmas-banner" id="xmasBanner">
+  <div class="container xmas-inner">
+    <div class="xmas-copy">
+      <span class="eyebrow">Christmas Sale</span>
+      <h2>Flat 20% off <em>everything</em></h2>
+      <p>Treat yourself and the people you love to handmade gifts. Offer ends soon!</p>
+    </div>
+    <div class="xmas-count" aria-label="Time left in the sale">
+      <div><b id="xcD">00</b><span>Days</span></div>
+      <div><b id="xcH">00</b><span>Hours</span></div>
+      <div><b id="xcM">00</b><span>Mins</span></div>
+      <div><b id="xcS">00</b><span>Secs</span></div>
+    </div>
+    <div class="xmas-cta">
+      <div class="xmas-code"><b>XMAS</b><button type="button" onclick="copyXmasCode()">Copy</button></div>
+      <a href="#products" class="btn">Shop Now</a>
+    </div>
+  </div>
+</section>
+
+
+<!-- 5) Just before </body> (after your other scripts) -->
+<script src="christmas.js"></script>
