@@ -1,0 +1,101 @@
+/* ============ TANEERAA — CHRISTMAS SALE THEME ============
+   Add AFTER your existing <style> blocks (or as <link rel="stylesheet" href="christmas.css">
+   placed at the end of <head>). Delete this file + the snippets when the sale ends. */
+:root{
+  --xr:#B3243B; --xr2:#7E1229;      /* cranberry red */
+  --xp:#1E5A44; --xp2:#123B2D;      /* pine green   */
+  --xg:#E8C26A; --xg2:#F7E2A8;      /* gold         */
+  --xs:#FFFFFF;                      /* snow         */
+}
+
+/* ---------- Announcement bar ---------- */
+.announce.xmas{
+  background:linear-gradient(90deg,var(--xp2),var(--xr2) 50%,var(--xp2));
+  color:var(--xg2);font-weight:500;letter-spacing:.05em;position:relative;overflow:hidden}
+.announce.xmas b{color:#fff}
+.announce.xmas .code{display:inline-block;margin:0 4px;padding:2px 10px;border:1px dashed var(--xg);border-radius:20px;color:var(--xg);font-weight:700;letter-spacing:.12em}
+
+/* ---------- Christmas hero slide ---------- */
+.slide-xmas{background:
+  radial-gradient(500px 300px at 85% 20%,rgba(232,194,106,.25),transparent 65%),
+  linear-gradient(110deg,#6E0F25 0%,#A51F38 48%,#1E5A44 120%)}
+.slide-xmas .sl-eyebrow{color:var(--xg)}
+.slide-xmas .sl-title{color:#fff}
+.slide-xmas .sl-title em{color:var(--xg2)}
+.slide-xmas .sl-desc{color:rgba(255,255,255,.86)}
+.slide-xmas .btn-primary{background:linear-gradient(135deg,var(--xg),#C99A3C);color:#4A1020;font-weight:700;box-shadow:0 10px 26px rgba(0,0,0,.3)}
+.slide-xmas .btn-primary:hover{filter:brightness(1.08);background:linear-gradient(135deg,var(--xg),#C99A3C)}
+.xmas-badge{background:linear-gradient(150deg,var(--xp2),var(--xp))!important;box-shadow:0 12px 28px rgba(0,0,0,.35)!important;border:1px solid rgba(232,194,106,.5)}
+.xmas-badge span{background:linear-gradient(90deg,#E4B65E,#F8E0A0,#E4B65E)!important;color:#5A1224!important}
+
+/* decorative wreath (pure CSS, scales with the slide) */
+.xmas-art{overflow:hidden}
+.xmas-art::before{content:"";position:absolute;inset:0;
+  background:radial-gradient(circle at 70% 40%,rgba(255,255,255,.14),transparent 55%)}
+.wreath{position:absolute;left:50%;top:9%;height:82%;aspect-ratio:1/1;transform:translateX(-50%);
+  filter:drop-shadow(0 18px 24px rgba(0,0,0,.35))}
+.wreath .ring{position:absolute;inset:0;border-radius:50%;
+  background:
+   radial-gradient(circle at 87% 36.5%,#E23A52 0 3.4%,transparent 3.9%),
+   radial-gradient(circle at 57% 11%,#E23A52 0 3.4%,transparent 3.9%),
+   radial-gradient(circle at 20% 24.5%,#E23A52 0 3.4%,transparent 3.9%),
+   radial-gradient(circle at 13% 63.5%,#E23A52 0 3.4%,transparent 3.9%),
+   radial-gradient(circle at 27% 82%,#E8C26A 0 3%,transparent 3.5%),
+   radial-gradient(circle at 73% 82%,#E8C26A 0 3%,transparent 3.5%),
+   repeating-conic-gradient(#1E5A44 0 9deg,#2E7A5A 9deg 18deg,#174732 18deg 27deg);
+  -webkit-mask:radial-gradient(circle closest-side,transparent 57%,#000 58%);
+          mask:radial-gradient(circle closest-side,transparent 57%,#000 58%)}
+.wreath .msg{position:absolute;inset:0;display:grid;place-items:center;text-align:center;
+  font-family:'Cormorant Garamond',serif;font-style:italic;font-weight:600;color:var(--xg2);
+  font-size:clamp(20px,3.4vw,38px);line-height:1.05;text-shadow:0 2px 10px rgba(0,0,0,.35)}
+.wreath .msg small{display:block;font-family:'Jost',sans-serif;font-style:normal;font-size:.28em;letter-spacing:.3em;text-transform:uppercase;color:#fff;margin-top:8px}
+.wreath .bow{position:absolute;left:50%;bottom:-3%;width:20%;aspect-ratio:1.5/1;transform:translateX(-50%)}
+.wreath .bow::before,.wreath .bow::after{content:"";position:absolute;top:0;width:52%;height:100%;background:linear-gradient(135deg,#E23A52,#8C1730);border-radius:60% 10% 60% 10%}
+.wreath .bow::before{left:0;transform:rotate(-14deg)}
+.wreath .bow::after{right:0;transform:scaleX(-1) rotate(-14deg)}
+.wreath .bow i{position:absolute;left:50%;top:50%;width:24%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:var(--xg);z-index:2;box-shadow:0 2px 6px rgba(0,0,0,.3)}
+.bauble{position:absolute;top:0;width:0;display:flex;flex-direction:column;align-items:center;transform-origin:top center;animation:xswing 4s ease-in-out infinite}
+.bauble::before{content:"";width:1.5px;height:var(--len);background:rgba(232,194,106,.8)}
+.bauble::after{content:"";width:var(--sz);height:var(--sz);border-radius:50%;flex-shrink:0;
+  background:radial-gradient(circle at 32% 28%,#fff 0 6%,var(--c1) 22%,var(--c2) 100%);box-shadow:0 6px 12px rgba(0,0,0,.35)}
+.bauble.b1{left:10%;--len:34px;--sz:38px;--c1:#F26A7E;--c2:#8C1730}
+.bauble.b2{left:92%;--len:70px;--sz:46px;--c1:#F7E2A8;--c2:#B8862B;animation-delay:-1.3s}
+.bauble.b3{left:80%;--len:28px;--sz:30px;--c1:#7FD1A6;--c2:#14573E;animation-delay:-2.4s}
+@keyframes xswing{50%{transform:rotate(5deg)}0%,100%{transform:rotate(-5deg)}}
+@media(max-width:760px){.xmas-art .b3{display:none}.wreath{top:10%;height:80%}.bauble.b2{--len:40px;--sz:34px}.bauble.b1{--len:20px;--sz:28px}}
+@media(min-width:761px){.slide-xmas .sl-img{width:50%;aspect-ratio:auto}}
+
+/* ---------- Countdown banner ---------- */
+.xmas-banner{position:relative;margin:34px 0 0;padding:44px 0 46px;color:#fff;overflow:hidden;
+  background:radial-gradient(700px 260px at 15% 0,rgba(232,194,106,.18),transparent 65%),
+  linear-gradient(120deg,var(--xp2),var(--xp) 55%,#2A7556)}
+.xmas-banner::before{content:"";position:absolute;left:0;right:0;top:0;height:10px;
+  background:repeating-linear-gradient(-45deg,var(--xr) 0 14px,#fff 14px 28px)}
+.xmas-inner{display:grid;gap:26px;align-items:center;text-align:center}
+@media(min-width:900px){.xmas-inner{grid-template-columns:1.2fr 1fr auto;text-align:left}}
+.xmas-copy .eyebrow{color:var(--xg)}
+.xmas-copy h2{font-size:38px;line-height:1.1;color:#fff;margin:4px 0 8px}
+.xmas-copy h2 em{color:var(--xg2)}
+.xmas-copy p{color:rgba(255,255,255,.82);font-size:14.5px}
+.xmas-count{display:flex;gap:10px;justify-content:center}
+.xmas-count div{min-width:70px;padding:12px 8px;border-radius:14px;text-align:center;background:rgba(255,255,255,.1);border:1px solid rgba(232,194,106,.45);backdrop-filter:blur(6px)}
+.xmas-count b{display:block;font-family:'Cormorant Garamond',serif;font-size:34px;line-height:1;color:var(--xg2)}
+.xmas-count span{font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:#fff;opacity:.85}
+.xmas-cta{display:flex;flex-direction:column;gap:10px;align-items:center}
+.xmas-code{display:flex;align-items:center;gap:10px;padding:10px 14px;border:1.5px dashed var(--xg);border-radius:12px;background:rgba(0,0,0,.18)}
+.xmas-code b{font-family:'Cormorant Garamond',serif;font-size:26px;letter-spacing:.14em;color:var(--xg2)}
+.xmas-code button{background:var(--xg);color:#4A1020;border:none;border-radius:20px;padding:7px 14px;font-weight:700;font-size:11px;letter-spacing:.08em;text-transform:uppercase;cursor:pointer}
+.xmas-cta .btn{background:var(--xr);color:#fff;border-radius:30px;box-shadow:0 10px 24px rgba(0,0,0,.3)}
+.xmas-cta .btn:hover{background:#cc2c46}
+.xmas-ended .xmas-count,.xmas-ended .xmas-cta{display:none}
+@media(max-width:520px){.xmas-count div{min-width:62px}.xmas-copy h2{font-size:30px}}
+
+/* ---------- Falling snow ---------- */
+#xmasSnow{position:fixed;inset:0;pointer-events:none;z-index:90;overflow:hidden}
+#xmasSnow span{position:absolute;top:-6vh;color:#9CC3E6;text-shadow:0 0 6px rgba(255,255,255,.9);
+  animation:xsnow linear infinite;will-change:transform}
+@keyframes xsnow{to{transform:translate3d(var(--dx),112vh,0) rotate(360deg)}}
+
+/* Christmas touch on product cards & primary buttons */
+.p-card:hover{border-color:var(--xr)}
+.p-actions .buy{background:linear-gradient(135deg,var(--xr),var(--xr2))!important;color:#fff!important}
